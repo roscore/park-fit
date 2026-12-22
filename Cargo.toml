@@ -1,0 +1,30 @@
+[package]
+name = "park-fit"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+glam = "0.32"
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+ "Window", "Document", "Element", "Node", "Event", "EventTarget", "DomRect",
+ "HtmlElement", "HtmlButtonElement", "HtmlInputElement", "HtmlSelectElement", "HtmlCanvasElement", "HtmlDialogElement",
+ "KeyboardEvent", "MouseEvent", "WheelEvent", "PointerEvent", "HtmlAnchorElement",
+ "Blob", "BlobPropertyBag", "File", "FileList", "FileReader", "Url",
+ "ImageData", "CanvasRenderingContext2d", "WebGl2RenderingContext", "WebGlBuffer", "WebGlProgram",
+ "WebGlShader", "WebGlUniformLocation", "Performance"
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = "debuginfo"

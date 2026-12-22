@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' HASHES; connect-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151d">
+<title>park-fit · 주차 시뮬레이터</title>
+<link rel="icon" href="data:,">
+<link data-trunk rel="rust" data-wasm-opt="0">
+<link data-trunk rel="css" href="style.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true"><defs>
+<path id="i-car" d="M4 10l2-5h12l2 5M3 18v2m18-2v2M4 10h16l2 3v5H2v-5zM6 14h2m8 0h2M2 9h2m16 0h2"/>
+<path id="i-pin" d="M14 3l7 7-3 1-4 4v4l-9-9h4l4-4zM10 14l-7 7"/>
+<path id="i-place" d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0M15 10a3 3 0 11-6 0 3 3 0 116 0"/>
+<path id="i-example" d="M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/>
+<path id="i-load" d="M3 19V6h7l2 2h9v4M3 19l3-8h16l-3 8z"/>
+<path id="i-save" d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/>
+<path id="i-help" d="M22 12a10 10 0 11-20 0 10 10 0 1120 0M9 9a3 3 0 116 0c0 2-3 2-3 5m0 3v.1"/>
+<path id="i-edit" d="M13 6l4-4 5 5-4 4M13 6 4 15l-1 6 6-1 9-9z"/>
+<path id="i-cube" d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>
+<path id="i-top" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M9 7h6v10H9z"/>
+<path id="i-wheel" d="M22 12a10 10 0 11-20 0 10 10 0 1120 0M2 11q10-4 20 0M3 13q7 0 7 8m11-8q-7 0-7 8M11 13h2"/>
+<path id="i-plus" d="M4 12h16M12 4v16"/>
+<path id="i-minus" d="M4 12h16"/>
+<path id="i-reset" d="M4 10a8 8 0 118 10 8 8 0 01-7-4M4 4v6h6"/>
+<path id="i-fit" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M14 12a2 2 0 11-4 0 2 2 0 114 0"/>
+<path id="i-check" d="M4 12l5 5 11-11"/>
+<path id="i-play" d="M6 4l13 8-13 8z"/>
+<path id="i-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/>
+<path id="i-close" d="M5 5l14 14M5 19 19 5"/>
+<path id="i-up" d="M12 20V4m-7 7 7-7 7 7"/>
+<path id="i-down" d="M12 4v16m-7-7 7 7 7-7"/>
+<path id="i-left" d="M20 12H4m7-7-7 7 7 7"/>
+<path id="i-right" d="M4 12h16m-7-7 7 7-7 7"/>
+<path id="i-chev" d="M9 5l7 7-7 7"/>
+<path id="i-info" d="M22 12a10 10 0 11-20 0 10 10 0 1120 0M12 11v6m0-10v.2"/>
+<path id="i-mouse" d="M5 9a7 7 0 0114 0v6a7 7 0 01-14 0zM12 6v4"/>
+<path id="i-path" d="M4 20V10a6 6 0 016-6h9m-4-3 4 3-4 4M11 20v-3m0-3v-1a2 2 0 012-2h2m3 0h3"/>
+<path id="i-sliders" d="M4 6h9m4 0h3M4 12h4m4 0h8M4 18h9m4 0h3M13 4h4v4h-4zM8 10h4v4H8zM13 16h4v4h-4z"/>
+</defs></svg>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10"/><path d="M12 27V10h8a5.5 5.5 0 010 11h-4M22 27h5"/></svg>park-fit</div>
+<div class="subtitle">주차 시뮬레이터</div>
+<nav>
+<button id="example" aria-label="예제 불러오기" title="예제 불러오기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-example"/></svg>예제 불러오기</button>
+<button id="import" aria-label="장소 가져오기" title="장소 가져오기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-load"/></svg><span>가져오기</span></button>
+<button id="export" aria-label="장소 내보내기" title="장소 내보내기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-save"/></svg><span>내보내기</span></button>
+<button id="help" aria-label="사용 방법" title="사용 방법" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-help"/></svg></button>
+<input type="file" id="file" accept=".json,application/json" hidden>
+</nav></header>
+<main>
+<div class="mobile" id="quick">
+<button id="open-car" aria-label="차량 설정" title="차량 설정" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-car"/></svg><span id="car-name"></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+<button id="open-place" aria-label="장소 설정" title="장소 설정" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-place"/></svg><span id="place-name"></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+</div>
+<aside id="settings">
+<section id="vehicle">
+<h2><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-car"/></svg>차량 설정 <button id="pin" aria-label="비교할 차량 A 고정" title="비교할 차량 A 고정" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pin"/></svg>A 고정</button><button id="close-car" aria-label="닫기" title="닫기" class="mobile"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></h2>
+<select id="car" aria-label="차량 종류"></select>
+<div class="fields"><label>전장<span><input type="number" step="0.1" id="length">cm</span></label><label>전폭<span><input type="number" step="0.1" id="width">cm</span></label><label>축거<span><input type="number" step="0.1" id="base">cm</span></label><label>전고<span><input type="number" step="0.1" id="height">cm</span></label><label>앞 오버행<span><input type="number" step="0.1" id="front">cm</span></label><label>최소 회전 반경<span><input type="number" step="0.1" id="radius">cm</span></label></div>
+<div class="note"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-info"/></svg>추정 제원 · 뒤 오버행 <b id="rear"></b></div>
+</section>
+<section id="location">
+<h2><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-place"/></svg>장소 설정 <button id="close-place" aria-label="닫기" title="닫기" class="mobile"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></h2>
+<select id="place" aria-label="장소 유형"></select>
+<div class="fields triple"><label>공간 폭<span><input type="number" step="0.1" id="pw">cm</span></label><label>깊이<span><input type="number" step="0.1" id="pd">cm</span></label><label>제한 높이<span><input type="number" step="0.1" id="ph">cm</span></label></div>
+<button id="edit" aria-label="벽 · 기둥 편집" title="벽 · 기둥 편집" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-sliders"/></svg>벽 · 기둥 편집 <span id='count'></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+</section>
+<footer>실측 전 참고용 추정치입니다.</footer>
+</aside>
+<article>
+<div id="scene">
+<canvas id="world" aria-label="주차 경로 시뮬레이션"></canvas>
+<div class="views group"><button id="orbit" aria-label="3D 보기" title="3D 보기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-cube"/></svg>3D</button><button id="top" aria-label="탑뷰" title="탑뷰" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-top"/></svg>탑뷰</button><button id="driver" aria-label="운전석" title="운전석" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-wheel"/></svg>운전석</button></div>
+<div class="zoom group"><button id="in" aria-label="확대" title="확대" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button><button id="out" aria-label="축소" title="축소" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-minus"/></svg></button><button id="fit" aria-label="시점 초기화" title="시점 초기화" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-fit"/></svg></button></div>
+<div class="legend"><span>회전 궤적</span><span>충돌 구간</span></div>
+<div class="hint"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-mouse"/></svg>드래그 회전 · 휠 확대</div>
+<div id="badge" hidden></div>
+<div id="compare" hidden><div id="comparison"></div><button id="unpin" aria-label="비교 해제" title="비교 해제" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+</div>
+<div id="summary" aria-live="polite">
+<div class="status"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-check"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></div>
+<div id="verdict"></div><div class="details"><div id="reason"></div><div id="remedy"></div></div>
+</div>
+<div id="controls">
+<div class="playbar">
+<button id="play" aria-label="자동 주행" title="자동 주행" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-play"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pause"/></svg><span id='play-text'>자동 주행</span></button>
+<button id="restart" aria-label="출발점으로" title="출발점으로" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-reset"/></svg></button>
+<select id="mode" aria-label="주행 방식"><option>추천 경로</option><option>한 번에</option><option>3점 전환</option></select>
+<input type="range" id="progress" min="0" max="1000" value="0" aria-label="주행 위치">
+<output id="percent">0%</output>
+</div>
+<div class="drive"><span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-wheel"/></svg>직접 운전</span>
+<button id="left" aria-label="좌회전" title="좌회전" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-left"/></svg></button><button id="right" aria-label="우회전" title="우회전" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button><button id="down" aria-label="후진" title="후진" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-down"/></svg></button><button id="up" aria-label="전진" title="전진" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-up"/></svg></button></div>
+</div>
+</article>
+</main>
+<dialog id="editor"><h2><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-sliders"/></svg>벽 · 기둥 편집 <button id="done" aria-label="편집 닫기" title="편집 닫기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></h2>
+<p>중심 좌표를 cm로 입력하세요. 탑뷰 기준 오른쪽이 X, 위쪽이 Y입니다.</p>
+<select id="block" aria-label="장애물 선택"></select>
+<div class="fields" id="block-fields"><label>중심 X<span><input type="number" step="0.1" id="bx">cm</span></label><label>중심 Y<span><input type="number" step="0.1" id="by">cm</span></label><label>가로<span><input type="number" step="0.1" id="bw">cm</span></label><label>세로<span><input type="number" step="0.1" id="bd">cm</span></label></div>
+<div class="actions"><button id="wall" aria-label="벽 추가" title="벽 추가" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg>벽</button><button id="pillar" aria-label="기둥 추가" title="기둥 추가" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg>기둥</button><button id="delete">삭제</button><button id="finish">완료</button></div>
+</dialog>
+<dialog id="guide"><h2>사용 방법<button id="dismiss" aria-label="닫기" title="닫기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></h2>
+<p>차량과 장소를 선택하고 실제 치수에 맞춰 수정하세요. 뒤 오버행은 전장에서 축거와 앞 오버행을 빼서 계산합니다. 회전 반경은 바깥 앞바퀴 기준입니다.</p>
+<p>추천 경로는 한 번에 진입할 수 있는지 먼저 확인합니다. 3점 전환은 전진과 후진을 바꿔 가며 시도합니다. 횟수는 같은 방향으로 연속 주행한 구간 수입니다. 팔레트는 직진만 지원합니다.</p>
+<p>자동 주행으로 경로를 확인하거나 화살표 키와 화면 버튼을 길게 눌러 직접 운전하세요. 직접 운전 중에는 현재 위치의 여유를 표시합니다. 초기화하면 추천 또는 선택한 경로로 돌아갑니다.</p>
+<p>A 고정 후 다른 차량을 선택하면 같은 장소에서 비교할 수 있습니다. 장소 파일은 이 기기에서만 처리됩니다.</p>
+<p>평면과 단순화한 차체로 계산한 추정치입니다. 탐색한 경로 밖의 가능성, 경사와 하부 간섭은 반영하지 않습니다. 주차 전 반드시 현장을 확인하세요.</p>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
