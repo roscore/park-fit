@@ -41,6 +41,7 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
           python tools/browser_check.py
+          python tools/game_check.py
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (github.event.repository.visibility == 'public' && github.event.repository.private == false || vars.ALLOW_PRIVATE_PAGES == 'true')
         with:

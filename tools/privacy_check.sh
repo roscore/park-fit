@@ -29,6 +29,13 @@ rules = {
 }
 patterns = {k: re.compile(v) for k, v in rules.items()}
 
+# Only user-opened HTTPS citations in the embedded, reviewed roster.
+sources = re.compile(
+    r'\s*"(?:spec|radius|sales)_url": "https' + r'://(?:'
+    r'www\.(?:auto-data\.net|kia\.com|carexpert\.com\.au|tesla\.com|byd\.com)|'
+    r'(?:www|dmassets)\.hyundai\.com|cdn\.hyundai\.co\.za|bydautomotive\.com\.au|'
+    r'carprism\.tmhub\.co\.kr|datafact\.org)/[a-zA-Z0-9./_%#?=-]+",?')
+
 def scan():
     files = subprocess.check_output(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
@@ -49,12 +56,17 @@ def scan():
         blob = path.read_bytes()
         if blob.startswith((b"GIF89a", b"GIF87a")) and path.suffix == ".gif":
             continue
+        if blob.startswith(b"\x89PNG\r\n\x1a\n") and path.suffix == ".png":
+            continue
         source = blob.decode("utf-8", "replace")
         if path.name == "Cargo.lock":
             # Cargo writes a fixed registry identifier on every package.
             source = source.replace('source = "registry+https' + '://github.com/rust-lang/crates.io-index"', '')
         for line_no, line in enumerate(source.splitlines(), 1):
             for label, pattern in patterns.items():
+                if (label == "absolute URL" and path.as_posix() == "data/cars/v0.2.json"
+                        and sources.fullmatch(line)):
+                    continue
                 if pattern.search(line):
                     errors.append((path, f"{line_no}: {label}"))
     return errors

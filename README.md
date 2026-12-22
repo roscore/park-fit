@@ -1,6 +1,6 @@
 ![park-fit demo](docs/park-fit-demo.gif)
 
-# 파크핏 · park-fit
+# 파크핏 · park-fit v0.2
 
 ▶ **바로 써 보기 / Try it now:** 저장소 오른쪽 About 링크 (GitHub Pages)
 
@@ -20,9 +20,28 @@
 
 자전거 모델 기반 추정이라, 탐색하지 않은 다른 경로로는 들어갈 수도 있어요. 경사 변화·하부 간섭·타이어 미끄러짐·움직이는 물체는 반영하지 않아요.
 
+**주차 게임**에서 차량과 코스를 골라 12개 주차 미션에 도전해 보세요. 판매 순위에 오른 국산차 8종과 수입차 10종 외에 **선생님 추천** 차량인 아반떼 N도 고를 수 있어요. 시도 횟수와 최고 기록은 이 브라우저에만 저장돼요.
+
 ## English
 
-park-fit is a Korean-first, browser-only parking simulator. The Rust core runs locally in WebAssembly. The app needs only its own static files. It has no backend, remote assets, telemetry, or persistent storage.
+A Korean-first, browser-only parking simulator. The Rust core runs locally in WebAssembly. The app needs only its own static files. It has no backend, remote assets, leaderboard or telemetry. The calculator remains the default and keeps its settings in memory. Only the game writes to localStorage.
+
+## 내 차로 이 주차장 몇 번 만에?
+
+Choose **주차 게임** for 12 challenges, from a supermarket bay to apartment pillars, a narrow ramp, mechanical lifts, a T-junction and parallel parking. Choose a stage and a car. The first pedal input starts the clock and counts one attempt. Use arrows or WASD, or hold a pedal and drag the steering wheel left or right with a second finger. Release steering to straighten. The yellow tracks preview the path at the current steering angle. Red means contact. Back away to continue.
+
+Release the pedal inside the mint bay with the car within 10° of parallel to the bay, nose in or out. The body and mirrors must fit. An oversized car cannot start. Each completed run gets at least one star. For higher scores meet **all** limits in a row.
+
+| Stars | Contacts | Direction changes | Game time | Distance from centre | Angle |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ★★★ | 0 | 2 | 30 s | 15 cm | 3° |
+| ★★ | 1 | 5 | 60 s | 30 cm | 6° |
+
+The timer includes stops and uses the simulation clock, capped at 80 ms per update. Best results favour stars, then fewer contacts, fewer changes, lower time, smaller offset and smaller angle. Attempts and best scores are per car and stage on this browser. Clearing site data clears them. Storage restrictions can prevent saving. **PNG 저장** downloads a local result card. **공유 링크** selects a URL to copy. Its fragment includes the car ID, stage, attempts and score inputs. Anyone with the link can read or edit the record. Opening it sets up a challenge without writing the shared score to local storage.
+
+The [roster](data/cars/v0.2.json) includes 18 ranked model families and one extra playable Hyundai Avante N (Elantra N) marked **선생님 추천**. Domestic ranks use Korean passenger-car sales. Import ranks use KAIDA new registrations grouped by family. See [coverage and measurement notes](UNVERIFIED.md) and the [v0.3 guide](tools/add_cars.md). Source links open external sites only when clicked.
+
+[Avante N](docs/evidence/v0.2/special.png) · [Desktop](docs/evidence/v0.2/desktop.png) · [Touch](docs/evidence/v0.2/mobile.png) · [Gameplay](docs/evidence/v0.2/gameplay.gif) · [Result card](docs/evidence/v0.2/result.png)
 
 ## Try a maneuver
 
@@ -67,9 +86,12 @@ To exercise the release without a running server, install Python Playwright and 
 python -m pip install playwright
 python -m playwright install chromium
 python tools/browser_check.py
+python tools/game_check.py
 ```
 
-The privacy check uses Git's tracked and non-ignored untracked file list. It runs a positive probe in a temporary repository. Pages checks run on pushes to main, pull requests, and manual dispatch. Publishing requires a successful main-branch run with Pages configured for GitHub Actions. Non-public repositories skip artifact upload and deployment unless the repository variable `ALLOW_PRIVATE_PAGES` is explicitly set to `true`. Check the site's access settings before opting in.
+The game checks drive the built WASM with Playwright, including a simultaneous two-finger gesture. To regenerate the evidence run `python tools/game_check.py --evidence` after a release build with FFmpeg on PATH. It steps the browser clock between keyboard inputs and encodes screenshots of the actual game. No audio is played or recorded.
+
+The privacy check allows HTTPS citations from reviewed hosts only in the roster source fields. The privacy check uses Git's tracked and non-ignored untracked file list. It runs a positive probe in a temporary repository. Pages checks run on pushes to main, pull requests, and manual dispatch. Publishing requires a successful main-branch run with Pages configured for GitHub Actions. Non-public repositories skip artifact upload and deployment unless the repository variable `ALLOW_PRIVATE_PAGES` is explicitly set to `true`. Check the site's access settings before opting in.
 
 ## License
 
