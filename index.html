@@ -43,8 +43,7 @@
 </defs></svg>
 <header>
 <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10"/><path d="M12 27V10h8a5.5 5.5 0 010 11h-4M22 27h5"/></svg>park-fit</div>
-<div class="subtitle" id="subtitle">주차 시뮬레이터</div>
-<button id="toggle">주차 게임</button>
+<div class="subtitle">주차 시뮬레이터</div>
 <nav>
 <button id="example" aria-label="예제 불러오기" title="예제 불러오기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-example"/></svg>예제 불러오기</button>
 <button id="import" aria-label="장소 가져오기" title="장소 가져오기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-load"/></svg><span>가져오기</span></button>
@@ -53,22 +52,6 @@
 <input type="file" id="file" accept=".json,application/json" hidden>
 </nav></header>
 <main>
-<div id="game" class="game-only">
-<div id="mission">
-<div class="eyebrow"><span id="level"></span><span id="total"></span></div>
-<select id="stage" aria-label="스테이지"></select>
-<div id="limits"></div>
-<div id="tiles"></div>
-<div id="best"></div>
-</div>
-<div id="garage">
-<div class="eyebrow"><span>MY CAR</span><span id="market"></span></div>
-<select id="model" aria-label="게임 차량"></select>
-<div id="sources"><a id="rank" target="_blank" rel="noopener noreferrer"></a><a id="spec" target="_blank" rel="noopener noreferrer">제원 ↗</a><a id="turn-spec" target="_blank" rel="noopener noreferrer">회전 ↗</a></div>
-<p id="dimensions"></p>
-</div>
-<p id="local">기록은 이 브라우저에만 저장됩니다.</p>
-</div>
 <div class="mobile" id="quick">
 <button id="open-car" aria-label="차량 설정" title="차량 설정" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-car"/></svg><span id="car-name"></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
 <button id="open-place" aria-label="장소 설정" title="장소 설정" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-place"/></svg><span id="place-name"></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
@@ -89,31 +72,14 @@
 <footer>실측 전 참고용 추정치입니다.</footer>
 </aside>
 <article>
-<div id="dashboard" class="game-only">
-<div><small>시도</small><strong id="attempt"></strong></div>
-<div><small>시간</small><strong id="timer"></strong></div>
-<div><small>방향 전환</small><strong id="changes"></strong></div>
-<div><small>접촉</small><strong id="hits"></strong></div>
-<button id="retry" title="다시 시작" aria-label="다시 시작"><svg viewBox="0 0 24 24"><use href="#i-reset"/></svg></button>
-</div>
 <div id="scene">
-
-<div id="challenge" class="game-only" hidden></div>
-<div id="cue" class="game-only" role="status"></div>
-<div id="arena"><canvas id="world" aria-label="주차 경로 시뮬레이션"></canvas></div>
+<canvas id="world" aria-label="주차 경로 시뮬레이션"></canvas>
 <div class="views group"><button id="orbit" aria-label="3D 보기" title="3D 보기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-cube"/></svg>3D</button><button id="top" aria-label="탑뷰" title="탑뷰" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-top"/></svg>탑뷰</button><button id="driver" aria-label="운전석" title="운전석" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-wheel"/></svg>운전석</button></div>
 <div class="zoom group"><button id="in" aria-label="확대" title="확대" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button><button id="out" aria-label="축소" title="축소" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-minus"/></svg></button><button id="fit" aria-label="시점 초기화" title="시점 초기화" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-fit"/></svg></button></div>
 <div class="legend"><span>회전 궤적</span><span>충돌 구간</span></div>
 <div class="hint"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-mouse"/></svg>드래그 회전 · 휠 확대</div>
 <div id="badge" hidden></div>
 <div id="compare" hidden><div id="comparison"></div><button id="unpin" aria-label="비교 해제" title="비교 해제" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
-</div>
-<div id="pads" class="game-only">
-<div id="steer" data-lock="0" aria-label="좌우로 드래그하여 조향">
-<svg viewBox="0 0 24 24"><use id="rim" href="#i-wheel"/></svg></div>
-<div class="instructions"><b>민트색 칸 안에 멈추세요</b><br>방향키 / WASD · 핸들 드래그 + 페달</div>
-<button id="back"><svg viewBox="0 0 24 24"><use href="#i-down"/></svg>후진</button>
-<button id="go"><svg viewBox="0 0 24 24"><use href="#i-up"/></svg>전진</button>
 </div>
 <div id="summary" aria-live="polite">
 <div class="status"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-check"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></div>
@@ -132,15 +98,6 @@
 </div>
 </article>
 </main>
-<dialog id="result">
-<div class="eyebrow">PARK-FIT &nbsp; / &nbsp; CLEAR</div>
-<h2>내 차로 이 주차장 몇 번 만에?</h2>
-<div id="stars"></div>
-<p id="detail"></p>
-<div class="actions"><button id="png">PNG 저장</button><button id="share">공유 링크</button></div>
-<input id="link" aria-label="공유 주소" readonly hidden>
-<div class="actions"><button id="again">다시 도전</button><button id="next">다음 스테이지 →</button></div>
-</dialog>
 <dialog id="editor"><h2><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-sliders"/></svg>벽 · 기둥 편집 <button id="done" aria-label="편집 닫기" title="편집 닫기" class=""><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></h2>
 <p>중심 좌표를 cm로 입력하세요. 탑뷰 기준 오른쪽이 X, 위쪽이 Y입니다.</p>
 <select id="block" aria-label="장애물 선택"></select>

@@ -4,7 +4,6 @@ use std::f64::consts::FRAC_PI_2 as RIGHT;
 
 #[cfg(target_arch = "wasm32")]
 mod browser;
-pub mod game;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Vehicle {

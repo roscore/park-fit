@@ -6,7 +6,6 @@ use web_sys::{
     HtmlSelectElement, KeyboardEvent, PointerEvent, WheelEvent,
 };
 
-mod play;
 mod render;
 
 fn window() -> web_sys::Window {
@@ -60,7 +59,6 @@ fn listen(target: &EventTarget, name: &str, f: impl FnMut(Event) + 'static) {
     cb.forget();
 }
 struct App {
-    game: Option<play::Game>,
     canvas: HtmlCanvasElement,
     renderer: render::Renderer,
     v: Vehicle,
@@ -91,7 +89,6 @@ impl App {
         let place = Place::preset(Kind::Ramp);
         let plan = search(&place, v, Mode::Auto).unwrap();
         Self {
-            game: None,
             canvas,
             renderer,
             v,
@@ -302,10 +299,6 @@ impl App {
         self.dirty = true;
     }
     fn change(&mut self, id: &str) {
-        if self.game.is_some() {
-            self.action(id);
-            return;
-        }
         match id {
             "car" => {
                 self.class = select(id).selected_index() as usize;
@@ -377,43 +370,7 @@ impl App {
         self.zoom = 1.;
         self.view = 0;
     }
-    fn open_challenge(&mut self) {
-        let hash = window().location().hash().unwrap_or_default();
-        if hash.starts_with("#game/") && game::decode(&hash, &game::roster()).is_some() {
-            modal("editor").close();
-            modal("guide").close();
-            self.game = None;
-            self.toggle(&hash);
-        }
-    }
-    fn toggle(&mut self, hash: &str) {
-        self.keys = [false; 4];
-        self.drag = None;
-        self.dirty = true;
-        self.playing = false;
-        if self.game.take().is_some() {
-            text("toggle", "주차 게임");
-            text("subtitle", "주차 시뮬레이터");
-            doc().body().unwrap().set_class_name("");
-        } else {
-            text("toggle", "계산기로 돌아가기");
-            text("subtitle", "내 차로 이 주차장 몇 번 만에?");
-            doc().body().unwrap().set_class_name("gaming");
-            self.game = Some(play::Game::open(hash));
-        }
-    }
     fn action(&mut self, id: &str) {
-        if id == "toggle" {
-            self.toggle("");
-            return;
-        }
-        if let Some(g) = &mut self.game {
-            if g.action(id) {
-                self.keys = [false; 4];
-                self.dirty = true;
-            }
-            return;
-        }
         match id {
             "play" => {
                 if self.manual.is_some() || self.cursor >= self.end() {
@@ -496,10 +453,6 @@ impl App {
     }
     fn key(&mut self, k: usize, down: bool) {
         self.keys[k] = down;
-        if self.game.is_some() {
-            self.dirty = true;
-            return;
-        }
         if down {
             self.playing = false;
             if self.manual.is_none() {
@@ -516,13 +469,6 @@ impl App {
         if self.toast_until > 0. && t > self.toast_until {
             el("toast").set_hidden(true);
             self.toast_until = 0.;
-        }
-        if let Some(g) = &mut self.game {
-            if g.tick(dt, self.keys, self.dirty) {
-                self.renderer.draw(self);
-            }
-            self.dirty = false;
-            return;
         }
         if self.playing {
             self.cursor = (self.cursor + dt * 52.).min(self.end());
@@ -660,9 +606,6 @@ fn events(app: &Shared) {
             return;
         };
         let id = t.closest("button").ok().flatten().unwrap_or(t).id();
-        if matches!(id.as_str(), "stage" | "model") {
-            return;
-        }
         if id == "import" {
             input("file").click();
         } else if let Ok(mut state) = a.try_borrow_mut() {
@@ -698,8 +641,7 @@ fn events(app: &Shared) {
             let event: KeyboardEvent = e.unchecked_into();
             let down = name == "keydown";
             if down
-                && (modal("result").open()
-                    || modal("editor").open()
+                && (modal("editor").open()
                     || modal("guide").open()
                     || doc()
                         .active_element()
@@ -750,9 +692,6 @@ fn events(app: &Shared) {
         listen(&el("world"), name, move |e| {
             let event: PointerEvent = e.unchecked_into();
             let mut s = a.borrow_mut();
-            if s.game.is_some() {
-                return;
-            }
             let pos = (event.client_x(), event.client_y());
             match name {
                 "pointerdown" => {
@@ -778,9 +717,6 @@ fn events(app: &Shared) {
         let wheel: WheelEvent = e.unchecked_into();
         wheel.prevent_default();
         let mut s = a.borrow_mut();
-        if s.game.is_some() {
-            return;
-        }
         s.zoom = (s.zoom * (-wheel.delta_y() as f32 * 0.001).exp()).clamp(0.4, 3.);
         s.dirty = true;
     });
@@ -789,9 +725,6 @@ fn events(app: &Shared) {
     let a = app.clone();
     listen(&window(), "blur", move |_| {
         if let Ok(mut s) = a.try_borrow_mut() {
-            if let Some(g) = &mut s.game {
-                g.wheel = 0.;
-            }
             s.keys = [false; 4];
             s.drag = None;
             s.dirty = true;
@@ -805,20 +738,9 @@ pub fn start() {
     let mut app = App::init();
     app.sync();
     app.report();
-    app.open_challenge();
     app.tick();
     let state = Rc::new(RefCell::new(app));
     events(&state);
-    play::controls(&state);
-    let a = state.clone();
-    listen(&window(), "hashchange", move |_| {
-        a.borrow_mut().open_challenge()
-    });
-    let a = state.clone();
-    listen(&el("result"), "cancel", move |e| {
-        e.prevent_default();
-        a.borrow_mut().action("again");
-    });
     let callback = Closure::<dyn FnMut()>::new(move || state.borrow_mut().tick());
     window()
         .set_interval_with_callback_and_timeout_and_arguments_0(

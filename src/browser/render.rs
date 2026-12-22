@@ -111,21 +111,6 @@ impl Renderer {
     }
 }
 fn camera(a: &App, aspect: f32) -> Mat4 {
-    if let Some(game) = &a.game {
-        let (x, y, width, height, az) = match game.run.place.kind {
-            Kind::Pallet => (0., -0.60, 14.1, 14.3, 0.33_f32),
-            Kind::Parallel => (1.35, -1., 23.0, 11.4, 0.08),
-            Kind::Ramp => (-2.15, -0.82, 18.0, 15.0, 0.27),
-            Kind::Alley => (-1.8, -0.45, 18.8, 14.7, 0.24),
-        };
-        let center = Vec3::new(x, y, 0.45);
-        let (s, c) = az.sin_cos();
-        let eye = center + Vec3::new(s * 17., -c * 17., 24.);
-        let hh = (width / aspect).max(height) * 0.5;
-        let hw = hh * aspect;
-        return Mat4::orthographic_rh_gl(-hw, hw, -hh, hh, 0.1, 90.)
-            * Mat4::look_at_rh(eye, center, Vec3::Z);
-    }
     let pose = a.frame().pose;
     let (mut x, mut y, mut size) = match a.place.kind {
         Kind::Ramp => (-2.26, -0.6, 16.35),
@@ -296,18 +281,9 @@ impl Mesh {
     }
 }
 fn scene(m: &mut Mesh, a: &App, flat: bool) {
-    let (place, v, f, view, class) = if let Some(g) = &a.game {
-        let r = &g.run;
-        (
-            &r.place,
-            r.v,
-            r.frame,
-            0,
-            if r.v.height < 1.53 { 1 } else { 2 },
-        )
-    } else {
-        (&a.place, a.v, a.frame(), a.view, a.class)
-    };
+    let place = &a.place;
+    let v = a.v;
+    let f = a.frame();
     let block = |x, y, w, d| Block::new(false, x, y, w, d);
     if flat {
         for i in -20..=20 {
@@ -377,155 +353,68 @@ fn scene(m: &mut Mesh, a: &App, flat: bool) {
             MINT,
         );
     }
-    if let Some(g) = &a.game {
-        // Project both wheel paths at the current steering lock, stopping at first contact.
-        if g.run.fits() {
-            let mut pose = f.pose;
-            let reverse = if g.run.started() { f.reverse } else { parallel };
-            let step = if reverse { -0.12 } else { 0.12 };
-            for i in 0..30 {
-                let next = pose.drive(v, f.steering, step);
-                let hit = !place.check(v, next).clear();
-                let u = if reverse { -v.rear() } else { v.base + v.front };
-                for side in [-0.5, 0.5] {
-                    let y = side * v.width;
-                    if i % 4 != 3 || hit {
-                        m.line(
-                            pose.point(u, y),
-                            next.point(u, y),
-                            0.025,
-                            0.056,
-                            if hit { RED } else { 0xffd575 },
-                        );
-                    }
-                }
-                if hit {
-                    break;
-                }
-                pose = next;
-            }
+    let frames = a.manual.as_ref().unwrap_or(&a.plan.frames);
+    let stride = if flat { 6 } else { 3 };
+    let mut prev = frames[0];
+    for (i, cur) in frames.iter().enumerate().skip(1) {
+        if i % stride != 0 && i + 1 != frames.len() && cur.gap.clear() == prev.gap.clear() {
+            continue;
         }
-        if place.kind == Kind::Pallet {
-            for side in [-1., 1.] {
-                for i in 0..6 {
-                    let x = side * (w / 2. + 0.45 + i as f64 * 0.38);
-                    m.line([x, 0.], [x + side * 0.85, 0.85], 0.012, 0.12, 0x68778a);
-                }
-                for i in 0..6 {
-                    let y = -5.8 + i as f64;
-                    m.line(
-                        [side * 1.6, y],
-                        [side * 1.6, y + 0.5],
-                        0.013,
-                        0.07,
-                        0xdbbe76,
-                    );
-                }
-            }
+        let from = prev.pose;
+        let to = cur.pose;
+        let bad = !cur.gap.clear() || !prev.gap.clear();
+        let col = if bad { RED } else { MINT };
+        let u = v.center();
+        let r = v.width / 2. + MIRROR;
+        let from_pts = from.traces(v);
+        let to_pts = to.traces(v);
+        let section = [
+            pt(from.point(u, r), 0.015),
+            pt(from.point(u, -r), 0.015),
+            pt(to.point(u, -r), 0.015),
+            pt(to.point(u, r), 0.015),
+        ];
+        m.quad(section, col, if bad { 0.52 } else { 0.21 });
+        for j in 0..6 {
+            m.line(
+                from_pts[j],
+                to_pts[j],
+                0.019,
+                if j >= 4 { 0.034 } else { 0.018 },
+                if bad {
+                    RED
+                } else if j >= 4 {
+                    MINT
+                } else {
+                    0x41968c
+                },
+            );
         }
-    } else {
-        let frames = a.manual.as_ref().unwrap_or(&a.plan.frames);
-        let stride = if flat { 6 } else { 3 };
-        let mut prev = frames[0];
-        for (i, cur) in frames.iter().enumerate().skip(1) {
-            if i % stride != 0 && i + 1 != frames.len() && cur.gap.clear() == prev.gap.clear() {
-                continue;
-            }
-            let from = prev.pose;
-            let to = cur.pose;
-            let bad = !cur.gap.clear() || !prev.gap.clear();
-            let col = if bad { RED } else { MINT };
-            let u = v.center();
-            let r = v.width / 2. + MIRROR;
-            let from_pts = from.traces(v);
-            let to_pts = to.traces(v);
-            let section = [
-                pt(from.point(u, r), 0.015),
-                pt(from.point(u, -r), 0.015),
-                pt(to.point(u, -r), 0.015),
-                pt(to.point(u, r), 0.015),
-            ];
-            m.quad(section, col, if bad { 0.52 } else { 0.21 });
-            for j in 0..6 {
+        if i % 20 < 12 {
+            m.line(
+                from.point(u, 0.),
+                to.point(u, 0.),
+                0.024,
+                0.065,
+                if bad { RED } else { 0xb1fff0 },
+            );
+        }
+        if i % 90 == 0 && i + 35 < frames.len() {
+            let sign = if cur.reverse { -1. } else { 1. };
+            for side in [-0.20, 0.20] {
                 m.line(
-                    from_pts[j],
-                    to_pts[j],
-                    0.019,
-                    if j >= 4 { 0.034 } else { 0.018 },
-                    if bad {
-                        RED
-                    } else if j >= 4 {
-                        MINT
-                    } else {
-                        0x41968c
-                    },
+                    to.point(u + 0.1 * sign, 0.),
+                    to.point(u - 0.13 * sign, side),
+                    0.027,
+                    0.085,
+                    0xe0fff5,
                 );
             }
-            if i % 20 < 12 {
-                m.line(
-                    from.point(u, 0.),
-                    to.point(u, 0.),
-                    0.024,
-                    0.065,
-                    if bad { RED } else { 0xb1fff0 },
-                );
-            }
-            if i % 90 == 0 && i + 35 < frames.len() {
-                let sign = if cur.reverse { -1. } else { 1. };
-                for side in [-0.20, 0.20] {
-                    m.line(
-                        to.point(u + 0.1 * sign, 0.),
-                        to.point(u - 0.13 * sign, side),
-                        0.027,
-                        0.085,
-                        0xe0fff5,
-                    );
-                }
-            }
-            prev = *cur;
         }
+        prev = *cur;
     }
     for (i, &b) in place.blocks.iter().enumerate() {
         let danger = matches!(f.gap.cause,Cause::Obstacle(j,_) if j==i) && !f.gap.clear();
-        if a.game.is_some() && b.w.min(b.d) >= 1.75 && b.w.max(b.d) >= 4. {
-            // A parked car is a fixed obstacle. Its rectangle includes both mirrors.
-            let length = b.w.max(b.d);
-            let parked = Vehicle {
-                width: b.w.min(b.d) - 2. * MIRROR,
-                length,
-                ..Vehicle::preset(1)
-            };
-            let yaw = if b.w > b.d {
-                0.
-            } else if b.x < 0. {
-                -RIGHT
-            } else {
-                RIGHT
-            };
-            let [x, y] = Pose {
-                x: b.x,
-                y: b.y,
-                yaw,
-            }
-            .point(-parked.center(), 0.);
-            let frame = Frame {
-                pose: Pose { x, y, yaw },
-                gap: Gap {
-                    value: if danger { 0. } else { 1. },
-                    cause: Cause::Route,
-                },
-                steering: 0.,
-                reverse: false,
-            };
-            vehicle(
-                m,
-                parked,
-                frame,
-                1,
-                if b.x < 0. { 0x5982a8 } else { 0xb57754 },
-            );
-            continue;
-        }
         let col = if danger {
             RED
         } else if a.editing == Some(i) {
@@ -537,7 +426,7 @@ fn scene(m: &mut Mesh, a: &App, flat: bool) {
         };
         let height = if b.pillar {
             2.05
-        } else if view == 2 {
+        } else if a.view == 2 {
             1.6
         } else {
             0.56
@@ -571,8 +460,8 @@ fn scene(m: &mut Mesh, a: &App, flat: bool) {
             );
         }
     }
-    if view != 2 {
-        vehicle(m, v, f, class, 0xedf4ff);
+    if a.view != 2 {
+        vehicle(m, v, f, a.class);
     } else {
         let p = f.pose;
         // Visible edge of the hood and dash, in the driver's reference frame.
@@ -645,10 +534,10 @@ fn scene(m: &mut Mesh, a: &App, flat: bool) {
         }
     }
 }
-fn vehicle(m: &mut Mesh, v: Vehicle, f: Frame, class: usize, paint: u32) {
+fn vehicle(m: &mut Mesh, v: Vehicle, f: Frame, class: usize) {
     let p = f.pose;
     let (rear, front, half, h) = (-v.rear(), v.base + v.front, v.width / 2., v.height);
-    let white = if f.gap.clear() { paint } else { 0xff5f69 };
+    let white = if f.gap.clear() { 0xedf4ff } else { 0xff5f69 };
     let local = |x, y, z| pt(p.point(x, y), z);
     let ring = |a: f64, b: f64, r: f64, z: f64, cut: f64| {
         [

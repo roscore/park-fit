@@ -1,6 +1,6 @@
 [package]
 name = "park-fit"
-version = "0.2.0"
+version = "0.1.0"
 edition = "2024"
 license = "MIT"
 
@@ -16,7 +16,7 @@ glam = "0.32"
 wasm-bindgen = "=0.2.130"
 js-sys = "0.3"
 web-sys = { version = "0.3", features = [
- "Storage", "Location", "Window", "Document", "Element", "Node", "Event", "EventTarget", "DomRect",
+ "Window", "Document", "Element", "Node", "Event", "EventTarget", "DomRect",
  "HtmlElement", "HtmlButtonElement", "HtmlInputElement", "HtmlSelectElement", "HtmlCanvasElement", "HtmlDialogElement",
  "KeyboardEvent", "MouseEvent", "WheelEvent", "PointerEvent", "HtmlAnchorElement",
  "Blob", "BlobPropertyBag", "File", "FileList", "FileReader", "Url",
